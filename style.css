@@ -125,3 +125,81 @@ dialog textarea{margin-top:12px;resize:none;font-size:16px;width:100%;background
 }
 @media(max-width:365px){:root{--pad:14px}body{padding:12px 9px 24px}.grid{gap:12px 9px}nav{gap:0}#share{padding:0 9px}select{padding-left:7px}.mainField input{font-size:18px}.box{gap:4px}.choose svg{right:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Fee pickers reuse the two existing field boxes. */
+.fee-row{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.choose .fee-trigger{
+  width:100%;height:100%;min-height:0;justify-content:flex-start;
+  padding:0 34px 0 15px;font-size:16px;font-weight:500;text-align:left;
+  white-space:nowrap;color:inherit
+}
+@media(max-width:980px){.choose .fee-trigger{padding-left:10px}}
+@media(max-width:760px){.choose .fee-trigger{padding-right:24px}}
+@media(max-width:365px){.choose .fee-trigger{padding-left:7px}}
+.choose .fee-trigger:focus-visible{outline:none}
+.choose:has(.fee-trigger[aria-expanded="true"]){background:white;border-color:#118264;box-shadow:0 0 0 3px #04876514}
+.choose:has(.fee-trigger[aria-expanded="true"]) svg{transform:rotate(180deg);color:var(--accent)}
+.fee-panel button:focus-visible{outline:2px solid #228863;outline-offset:2px}
+.fee-panel{
+  color:#162f2b;position:fixed;inset:auto;box-sizing:border-box;
+  margin:0;text-align:left;border:1px solid #dce7e0;
+  box-shadow:0 14px 38px -8px rgba(3,51,35,.16),0 3px 8px -4px rgba(3,51,35,.10);
+  padding:7px;background:#fff;border-radius:16px;width:min(232px,calc(100vw - 24px));
+  max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+  overscroll-behavior:contain;overflow:auto;scroll-padding-block:7px;
+  -webkit-tap-highlight-color:transparent
+}
+.fee-panel::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.fee-panel .fee-head{display:none}
+.fee-panel .fee-options{display:grid;gap:2px;margin:0;padding:0}
+.fee-panel .fee-option{
+  width:100%;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto 20px;
+  column-gap:16px;min-height:44px;padding:0 12px;text-align:left;
+  font:inherit;font-weight:460;font-size:15px;color:#253e37;
+  background:transparent;border-radius:10px;white-space:nowrap;cursor:pointer;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;outline:none
+}
+.fee-rate{font-size:16px;color:#3e5c52;font-weight:540;font-variant-numeric:tabular-nums}
+.fee-option svg{width:19px;height:19px;stroke-width:2.4;visibility:hidden}
+.fee-option[aria-selected="true"]{background:#e4f4eb;color:#006447;font-weight:600}
+.fee-option[aria-selected="true"] .fee-rate{color:inherit;font-weight:610}
+.fee-option[aria-selected="true"] svg{visibility:visible;color:#00835c}
+.fee-option:focus-visible{box-shadow:inset 0 0 0 2px #258660}
+html:has(.fee-panel[open]){overflow:hidden}
+@media(hover:hover){
+ .fee-option[aria-selected="false"]:hover{background:#f3f7f5}
+}
+@media(max-width:600px){
+ .fee-panel{
+   inset:auto 0 0;width:100%;margin:0;
+   border:none;border-radius:23px 23px 0 0;
+   box-shadow:0 -8px 40px rgba(1,39,27,.07);padding:9px 14px calc(16px + env(safe-area-inset-bottom,0px));
+   scroll-padding-block:8px
+ }
+ .fee-panel::backdrop{background:rgba(9,32,27,.32)}
+ .fee-panel .fee-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 0 12px;min-height:50px;margin:0 0 6px}
+ .fee-panel h2{font-size:18px;font-weight:650;letter-spacing:.015em}
+ .fee-panel .fee-dismiss{width:44px;min-height:44px;border-radius:50%;color:#445e55}
+ .fee-dismiss svg{display:block;width:30px;height:30px;padding:6px;background:#f2f5f3;border-radius:50%;stroke-width:2}
+ .fee-panel .fee-option{column-gap:18px;border-radius:13px;font-size:16px;min-height:53px;padding:0 14px}
+ .fee-rate{font-size:17px}
+ .fee-panel .fee-options{gap:3px}
+ .fee-option svg{width:20px;height:20px}
+}
+@media(max-height:390px) and (max-width:600px){
+ .fee-panel{padding-block:4px max(6px,env(safe-area-inset-bottom,0px))}
+ .fee-panel .fee-head{min-height:44px;margin:0}
+ .fee-panel .fee-option{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .fee-panel[open]{animation:fee-in .13s ease-out}
+ @keyframes fee-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+ @media(max-width:600px){
+  .fee-panel[open]{animation:fee-sheet .18s cubic-bezier(.2,.7,.4,1)}
+  @keyframes fee-sheet{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+ }
+}
+@media(forced-colors:active){
+ .fee-panel .fee-option[aria-selected="true"]{border:1px solid Highlight}
+ .fee-panel .fee-option:focus-visible{outline:2px solid Highlight;outline-offset:-3px}
+}

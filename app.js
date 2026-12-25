@@ -189,3 +189,187 @@ update();
 if(location.protocol==='https:' && 'serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
+
+// Keep the original fee fields as the form state and the fallback for older browsers.
+(function initFeePickers() {
+  const root = document.getElementById("inputs");
+  const panel = document.createElement("dialog");
+  if (!root || typeof panel.showModal !== "function") return;
+  const controls = [...root.querySelectorAll(".choose select[name=warehouse], .choose select[name=platform]")];
+  if (!controls.length) return;
+  const narrow = matchMedia("(max-width:600px)");
+  const head = document.createElement("div");
+  const heading = document.createElement("h2");
+  const dismiss = document.createElement("button");
+  const list = document.createElement("div");
+  const icon = d => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    const line = document.createElementNS(el.namespaceURI,"path");
+    el.setAttribute("viewBox","0 0 24 24");
+    el.setAttribute("aria-hidden","true");
+    line.setAttribute("d",d); el.append(line);
+    return el;
+  };
+  panel.className = "fee-panel";
+  panel.id = "fee-panel";
+  head.className = "fee-head";
+  dismiss.type = "button";
+  dismiss.className = "fee-dismiss";
+  dismiss.setAttribute("aria-label","关闭");
+  dismiss.append(icon("M5 5 19 19M19 5 5 19"));
+  head.append(heading, dismiss);
+  list.className = "fee-options";
+  list.setAttribute("role","listbox");
+  panel.append(head,list);
+  document.body.append(panel);
+
+  let active = null;
+  const map = new Map();
+  function sync(src) {
+    map.get(src).out.textContent = src.selectedOptions[0]?.textContent.trim() || "";
+  }
+  function place() {
+    if (!active || !panel.open) return;
+    panel.style.removeProperty("left");
+    panel.style.removeProperty("top");
+    panel.style.removeProperty("width");
+    if (narrow.matches) return;
+    const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+    const box = active.button.parentElement.getBoundingClientRect();
+    panel.style.width = Math.max(204, box.width)+"px";
+    const gap = 6;
+    const edge = active.src.name==="warehouse" ? box.left : box.right-panel.offsetWidth;
+    const x = Math.max(12,Math.min(w-panel.offsetWidth-12,edge));
+    const low = box.bottom+gap, high = box.top-gap-panel.offsetHeight;
+    const y = low+panel.offsetHeight <= h-12 ? low : high>=12 ? high : Math.max(12,h-panel.offsetHeight-12);
+    panel.style.left = Math.round(x)+"px";
+    panel.style.top = Math.round(y)+"px";
+  }
+  function restore() {
+    if (!active || panel.open) return;
+    const button = active.button;
+    button.setAttribute("aria-expanded","false");
+    active = null;
+    button.focus({preventScroll:true});
+  }
+  function close() {
+    if (panel.open) panel.close();
+    restore();
+  }
+  function selectRow(index) {
+    if (!active) return;
+    const src = active.src;
+    const changed = src.selectedIndex !== index;
+    src.selectedIndex = index;
+    sync(src);
+    close();
+    if (changed) {
+      src.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+  }
+  function focusAt(index) {
+    for (const [i, child] of [...list.children].entries()) child.tabIndex = i===index ? 0 : -1;
+    const row = list.children[index];
+    if(row){
+      row.focus({preventScroll:true});
+      const rect = row.getBoundingClientRect(), frame = panel.getBoundingClientRect();
+      if(rect.bottom>frame.bottom-5 || rect.top<frame.top+5) row.scrollIntoView({block:"nearest"});
+    }
+  }
+  function open(src,startKey) {
+    if(panel.open) return;
+    const {button, caption} = map.get(src);
+    active = {src, button};
+    const label = caption.textContent;
+    heading.textContent = label;
+    panel.setAttribute("aria-label","选择"+label);
+    list.setAttribute("aria-label",label);
+    list.replaceChildren();
+    [...src.options].forEach((item,index) => {
+      const option = document.createElement("div");
+      option.className = "fee-option";
+      option.setAttribute("role","option");
+      option.setAttribute("aria-selected",String(item.selected));
+      option.tabIndex = item.selected ? 0 : -1;
+      const raw = item.textContent.trim();
+      const [title, price = ""] = raw.split(/\s+(?=[\d.]+‰$)/u);
+      const name = document.createElement("span");
+      const rate = document.createElement("span");
+      name.textContent = title;
+      rate.className = "fee-rate";
+      rate.textContent = price;
+      option.setAttribute("aria-label",raw);
+      option.append(name, rate, icon("m4.5 12 5 5 10-10"));
+      option.addEventListener("click",()=>selectRow(index));
+      list.append(option);
+    });
+    button.setAttribute("aria-expanded","true");
+    panel.showModal();
+    place();
+    panel.scrollTop = 0;
+    focusAt(startKey==="Home"?0:startKey==="End"?src.options.length-1:Math.max(0,src.selectedIndex));
+  }
+  for (const src of controls) {
+    const holder = src.closest("label");
+    const box = src.closest(".choose");
+    const caption = document.createElement("span");
+    caption.id = "fee-name-"+src.name;
+    caption.textContent = holder.firstChild.textContent.trim();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "fee-"+src.name;
+    button.className = "fee-trigger";
+    button.setAttribute("aria-haspopup","dialog");
+    button.setAttribute("aria-expanded","false");
+    button.setAttribute("aria-controls",panel.id);
+    const out = document.createElement("span");
+    out.id = "fee-value-"+src.name;
+    button.setAttribute("aria-labelledby",caption.id+" "+out.id);
+    button.append(out);
+    map.set(src,{button,caption,out});
+    sync(src);
+    // Preserve native form state and the existing calculator’s input listeners.
+    src.hidden = true;
+    src.replaceWith(button);
+    root.append(src);
+    holder.classList.add("fee-row");
+    holder.htmlFor = button.id;
+    holder.replaceChildren(caption,box);
+    button.addEventListener("click",()=>open(src));
+    button.addEventListener("keydown",e=>{
+      if (["ArrowDown","ArrowUp","Home","End"].includes(e.key)) {
+        e.preventDefault();
+        open(src,e.key);
+      }
+    });
+    src.addEventListener("input",()=>sync(src));
+    src.addEventListener("change",()=>sync(src));
+  }
+  list.addEventListener("keydown",e=>{
+    const i = [...list.children].indexOf(e.target), last = list.children.length-1;
+    if(i<0) return;
+    if(e.key==="Enter" || e.key===" "){
+      e.preventDefault(); selectRow(i); return;
+    }
+    const slot = {ArrowUp:Math.max(0,i-1),ArrowDown:Math.min(last,i+1),Home:0,End:last}[e.key];
+    if(typeof slot==="number"){e.preventDefault();focusAt(slot)}
+  });
+  panel.addEventListener("keydown",e=>{
+    if(e.key==="Tab"&&!narrow.matches) close();
+  });
+  dismiss.addEventListener("click",close);
+  panel.addEventListener("cancel",e=>{e.preventDefault();close()});
+  panel.addEventListener("close",restore);
+  const outside = e=>{
+    const b = panel.getBoundingClientRect();
+    return e.target===panel && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom);
+  };
+  let fromOutside=false;
+  panel.addEventListener("pointerdown",e=>{fromOutside=outside(e)});
+  panel.addEventListener("click",e=>{if(fromOutside && outside(e)) close(); fromOutside=false});
+  // The browser restores the native controls after the reset event has finished.
+  root.addEventListener("reset",()=>{close();requestAnimationFrame(()=>controls.forEach(sync))});
+  window.addEventListener("pageshow",()=>controls.forEach(sync));
+  window.addEventListener("resize",place);
+  window.visualViewport?.addEventListener("resize",place);
+})();

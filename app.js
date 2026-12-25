@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const form = $('inputs');
 const field = name => form.elements.namedItem(name);
-const canonical = document.querySelector('link[rel=canonical]').href;
+// Only the clean, published entry point goes to the clipboard or the share sheet.
+const shareData = Object.freeze({title:'利润试算',url:document.querySelector('link[rel=canonical]').href});
 const extras = [
   ['freight','自付运费','元/台','0'], ['bonus','签收奖励','元/台','0'],
   ['month','月返比例','%','0'], ['year','年返比例','%','0'],
@@ -109,28 +110,60 @@ function update(){
   $('copyResult').disabled=!savedResult;
   fit();
 }
-async function copyText(text,msg){
+const manual=$('manual');
+const area=manual.querySelector('textarea');
+manual.addEventListener('close',()=>{area.value=''});
+$('copyResult').onclick=()=>{if(savedResult)$('confirmCopy').showModal()};
+$('confirmDetails').onclick=async()=>{
+  $('confirmCopy').close();
+  const text=savedResult;
+  if(!text)return;
   try {
     await navigator.clipboard.writeText(text);
-    if($('shared').open) $('shared').close();
-    toast(msg);
+    toast('已复制试算明细');
   } catch {
-    if($('shared').open) $('shared').close();
-    const area=$('manual').querySelector('textarea');
-    area.value=text;$('manual').showModal();area.select();
+    if(text!==savedResult||document.querySelector('dialog[open]'))return;
+    area.value=text;manual.showModal();area.select();
   }
+};
+const shared=$('shared');
+const qr=$('shareQr');
+function shareStatus(msg=''){
+  $('shareStatus').textContent=msg;
+  $('shareStatus').hidden=!msg;
 }
-$('copyResult').onclick=()=>copyText(savedResult,'已复制核算结果');
-$('copyLink').onclick=()=>copyText(canonical,'已复制链接');
-$('url').onclick=e=>e.target.select();
-$('share').onclick=async()=>{
-  if(navigator.share && matchMedia('(pointer:coarse)').matches){
-    try{ await navigator.share({title:'利润试算',url:canonical});return; }
-    catch(e){if(e.name==='AbortError')return}
+function noQr(){
+  qr.hidden=true;
+  $('shareHint').textContent='二维码暂时无法加载。可复制链接，分享时不含报价。';
+}
+qr.addEventListener('error',noQr);
+if(qr.complete&&!qr.naturalWidth)noQr();
+$('share').onclick=()=>{
+  shareStatus();
+  $('sendLink').hidden=typeof navigator.share!=='function';
+  shared.showModal();
+};
+$('copyLink').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(shareData.url);
+    shared.close();
+    toast('已复制工具链接');
+  }catch{
+    // Do not display the account-bearing URL even when clipboard access is blocked.
+    shareStatus(qr.hidden?'复制失败，请联网刷新后重试。':'此浏览器无法复制。可让同事扫码，或长按保存二维码。');
   }
-  $('shared').showModal();
+};
+$('sendLink').onclick=async()=>{
+  try{
+    await navigator.share(shareData);
+    shared.close();
+  }catch(e){
+    if(e.name!=='AbortError')shareStatus('当前无法调起系统分享，请复制链接。');
+  }
 };
 form.addEventListener('reset',()=>{
+  savedResult='';
+  area.value='';
   $('params').open=$('breakdown').open=false;
   requestAnimationFrame(update);
 });

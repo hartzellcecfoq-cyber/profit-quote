@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f7f5">
 <title>利润试算</title>
@@ -24,9 +26,9 @@
 <meta name="apple-mobile-web-app-title" content="利润试算">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="style.css">
-<script defer src="calc.js"></script>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=6ca50b4fa5" integrity="sha384-IHzGwc8z47/dbm1qZEb3bN/BPJSQkpteaU8C3f9LQp4wXdQyV4GeM+xIOlxSfHxO">
+<script defer src="calc.js?v=993336c78e" integrity="sha384-/hSWSjIyMr/JWKXjodU+4dF/iTUmrS4JIUMNa542RIgsIcQK1T2FiikwQl4AbvLX"></script>
+<script defer src="app.js?v=69cf5f6cd1" integrity="sha384-y7TaMMuK9EKsM2WAp4x25X1qZDh5GjD6Rf/OVrL7N9m1g9Mzs8iF9PI987rbqep1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -39,10 +41,10 @@
 <header>
   <h1><img src="mark.svg" width="42" height="42" alt="">利润试算</h1>
   <nav><button type="reset" form="inputs" id="clear"><svg><use href="#reset"/></svg>重置</button>
-  <button id="share"><svg><use href="#send"/></svg>分享</button></nav>
+  <button id="share" aria-haspopup="dialog" aria-controls="shared"><svg><use href="#send"/></svg>分享</button></nav>
 </header>
 <main>
-<form id="inputs" autocomplete="off" novalidate>
+<form id="inputs" autocomplete="off" method="post" spellcheck="false" novalidate>
   <div class="grid">
     <label class="mainField">采购单价<span class="box"><span>¥</span><input name="cost" inputmode="decimal" placeholder="输入进价" maxlength="14" enterkeyhint="next"></span></label>
     <label class="mainField">销售单价<span class="box"><span>¥</span><input name="sale" inputmode="decimal" placeholder="输入售价" maxlength="14" enterkeyhint="done"></span></label>
@@ -66,7 +68,7 @@
 </form>
 <section class="results" aria-label="核算结果">
   <div class="totals" aria-live="polite" aria-atomic="true">
-    <div class="top"><span>预计总利润</span><button id="copyResult" disabled aria-label="复制核算结果"><svg><use href="#copy"/></svg>复制结果</button></div>
+    <div class="top"><span>预计总利润</span><button id="copyResult" disabled aria-haspopup="dialog" aria-controls="confirmCopy"><svg><use href="#copy"/></svg>复制结果</button></div>
     <div class="big" id="profit">—</div>
     <div class="metrics"><div>利润率<strong id="margin">—</strong></div><div>每台利润<strong id="each">—</strong></div></div>
   </div>
@@ -82,14 +84,27 @@
   </details>
 </section>
 </main>
-<dialog id="shared"><form method="dialog"><button aria-label="关闭" class="close">×</button></form>
-  <h2>分享利润试算</h2><p>扫码打开，分享时不会带上你的报价。</p>
-  <img src="qr.png" alt="利润试算二维码" width="224" height="224">
-  <input readonly aria-label="分享网址" id="url" value="https://hartzellcecfoq-cyber.github.io/profit-quote/">
-  <button id="copyLink">复制链接</button>
+<dialog id="shared" aria-labelledby="shareTitle" aria-describedby="shareHint">
+  <form method="dialog"><button aria-label="关闭" class="close">×</button></form>
+  <h2 id="shareTitle">分享利润试算</h2>
+  <p id="shareHint">扫码直接使用，不含你的报价和利润。</p>
+  <img id="shareQr" src="qr.png" alt="利润试算二维码" width="225" height="225">
+  <div class="actions">
+    <button type="button" id="sendLink" hidden><svg aria-hidden="true"><use href="#send"/></svg>系统分享</button>
+    <button type="button" id="copyLink" class="primary"><svg aria-hidden="true"><use href="#copy"/></svg>复制链接</button>
+  </div>
+  <p id="shareStatus" role="status" hidden></p>
 </dialog>
-<dialog id="manual"><form method="dialog"><button aria-label="关闭" class="close">×</button></form>
-  <h2>长按选中并复制</h2><textarea aria-label="复制文字" readonly rows="8"></textarea>
+<dialog id="confirmCopy" aria-labelledby="copyTitle" aria-describedby="copyHint">
+  <h2 id="copyTitle">复制试算明细？</h2>
+  <p id="copyHint">明细包含采购单价、利润和费率。只想发工具给同事，请用右上角的「分享」。</p>
+  <form method="dialog" class="actions">
+    <button autofocus>取消</button>
+    <button type="button" id="confirmDetails" class="primary">确认复制</button>
+  </form>
+</dialog>
+<dialog id="manual" aria-labelledby="manualTitle"><form method="dialog"><button aria-label="关闭" class="close">×</button></form>
+  <h2 id="manualTitle">长按复制明细</h2><textarea aria-label="含成本的试算明细" autocomplete="off" spellcheck="false" readonly rows="8"></textarea>
 </dialog>
 <div role="status" id="toast" hidden></div>
 <noscript>请开启 JavaScript 使用试算功能。</noscript>

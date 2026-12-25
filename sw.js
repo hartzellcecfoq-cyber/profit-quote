@@ -1,23 +1,40 @@
-// This worker is scoped to this calculator and caches only its public assets.
-const cacheKey='profit-quote-v1';
-const url=file=>new URL(file,self.registration.scope).href;
-const files=['./','index.html','app.js','calc.js','style.css','app.webmanifest','mark.svg','qr.png','icon-32.png','icon-180.png','icon-192.png','icon-512.png','maskable-512.png'].map(url);
+// Install an entire public release before replacing the previous offline copy.
+const scope = self.registration.scope;
+const cacheKey = 'profit-quote-v2';
+const entry = new URL('./',scope);
+const index = new URL('index.html',scope);
+const assets = [
+  './','app.js?v=69cf5f6cd1','calc.js?v=993336c78e','style.css?v=6ca50b4fa5',
+  'app.webmanifest','mark.svg','qr.png','icon-32.png','icon-180.png',
+  'icon-192.png','icon-512.png','maskable-512.png'
+].map(file=>new URL(file,scope).href);
+
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheKey).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheKey);
+    await cache.addAll(assets.map(file=>new Request(file,{
+      cache:'reload',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+    })));
+    await self.skipWaiting();
+  })());
 });
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    await caches.delete('profit-quote-v1');
+    await self.clients.claim();
+  })());
+});
 self.addEventListener('fetch',event=>{
   const req=event.request;
-  if(req.method!=='GET'||!files.includes(req.url))return;
-  const cached=caches.open(cacheKey).then(cache=>cache.match(req));
-  const refresh=fetch(req).then(response=>{
-    if(!response.ok)throw new Error('暂时无法更新');
-    const clone=response.clone();
-    return caches.open(cacheKey).then(cache=>cache.put(req,clone)).catch(()=>{}).then(()=>response);
-  });
-  event.waitUntil(refresh.catch(()=>{}));
-  event.respondWith(cached.then(hit=>{
-    if(!hit)return refresh;
-    return Promise.race([refresh.catch(()=>hit),new Promise(resolve=>setTimeout(()=>resolve(hit),1600))]);
-  }));
+  if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  if(url.origin!==entry.origin)return;
+  // Scan apps sometimes append tracking parameters. Never persist or forward them.
+  const isEntry=req.mode==='navigate'&&[entry.pathname,index.pathname].includes(url.pathname);
+  const key=isEntry?entry.href:url.href;
+  if(!assets.includes(key))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheKey);
+    return (await cache.match(key)) || fetch(key,{credentials:'omit',referrerPolicy:'no-referrer'});
+  })());
 });

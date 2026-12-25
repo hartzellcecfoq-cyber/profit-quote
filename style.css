@@ -78,13 +78,20 @@ dd{color:var(--ink);font-weight:550}
 dl>div:nth-of-type(2){padding-bottom:15px;border-bottom:1px dashed var(--line);margin-bottom:7px}
 dialog{width:min(380px,92vw);text-align:center;border:0;border-radius:24px;box-shadow:0 20px 80px #122d2430;padding:32px 24px 26px;color:var(--ink)}
 dialog::backdrop{background:#0c262364;backdrop-filter:blur(3px)}
+/* A full-screen QR screenshot must not reveal the underlying numbers. */
+#shared::backdrop{background:#eaf2ee;backdrop-filter:none}
 .close{position:absolute;right:8px;top:8px;width:44px;color:var(--muted);font-size:24px;font-weight:400}
 h2{font-size:20px}
 dialog p{margin-top:8px;font-size:14px;color:var(--muted)}
-dialog img{margin:10px auto;max-width:100%;height:auto;image-rendering:pixelated}
-dialog input,textarea{font-size:14px;font-weight:400;width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;height:auto}
-textarea{margin-top:12px;resize:none}
-#copyLink{margin-top:12px;border-radius:10px;color:white;background:var(--accent);width:100%;height:46px}
+dialog img{display:block;margin:12px auto 0;max-width:100%;height:auto;image-rendering:pixelated}
+dialog textarea{margin-top:12px;resize:none;font-size:16px;width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;height:auto}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;min-width:0;gap:6px;border-radius:12px;background:#edf5f1;color:var(--accent);min-height:46px}
+.actions button.primary{background:var(--accent);color:white}
+.actions button[hidden],dialog img[hidden]{display:none}
+#copyHint{text-align:left;margin:12px 0 22px;line-height:1.7}
+#shareStatus{margin:12px 0 0}
+@media(max-height:480px){dialog{padding:16px 24px}dialog img{width:min(180px,42vh);margin-top:6px}.actions{margin-top:8px}}
 #toast{position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#182f2c;color:white;border-radius:20px;padding:10px 20px;font-size:14px;white-space:nowrap}
 @media(hover:hover){button:hover,summary:hover{color:var(--accent)}#share:hover{background:#e6f4eb}#copyResult:hover{color:#d5ffa1}.box:hover{border-color:#8cb8a8}}
 @media(min-width:761px){#inputs{padding-top:40px}#inputs>.grid{row-gap:33px}#params{margin-top:44px}}

@@ -27,6 +27,8 @@ label{display:block;min-width:0;color:#455d57;font-size:14px;font-weight:550}
 .box:focus-within{border-color:#118264;box-shadow:0 0 0 3px #04876514;background:white}
 .box:has([aria-invalid=true]){border-color:#af3c26}
 input,select{width:100%;height:100%;outline:0;appearance:none;-webkit-appearance:none;font-size:18px;font-weight:550}
+input{caret-color:var(--accent)}
+#inputs .box:not(.choose),.prices .tiny{cursor:text}
 input::placeholder{color:#859690;font-size:16px;font-weight:400;letter-spacing:0}
 .mainField{font-size:15px;color:#243e39}
 .mainField .box{height:66px;background:white;border-color:#d1ded9}

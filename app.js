@@ -173,9 +173,6 @@ document.addEventListener('input',event=>{
 document.addEventListener('change',event=>{
   if(event.target.form===form)update();
 });
-document.addEventListener('focusin',event=>{
-  if(event.target.tagName==='INPUT'&&event.target.form===form)event.target.select();
-});
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.nodeName==='INPUT'){

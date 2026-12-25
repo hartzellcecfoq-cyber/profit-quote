@@ -1,10 +1,10 @@
 // Install an entire public release before replacing the previous offline copy.
 const scope = self.registration.scope;
-const cacheKey = 'profit-quote-v3';
+const cacheKey = 'profit-quote-v4';
 const entry = new URL('./',scope);
 const index = new URL('index.html',scope);
 const assets = [
-  './','app.js?v=a8a528f043','calc.js?v=993336c78e','style.css?v=e9b7ae5d92',
+  './','app.js?v=d39b379816','calc.js?v=993336c78e','style.css?v=8a78962640',
   'app.webmanifest','mark.svg','qr.png','icon-32.png','icon-180.png',
   'icon-192.png','icon-512.png','maskable-512.png'
 ].map(file=>new URL(file,scope).href);
@@ -22,6 +22,7 @@ self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     await caches.delete('profit-quote-v1');
     await caches.delete('profit-quote-v2');
+    await caches.delete('profit-quote-v3');
     await self.clients.claim();
   })());
 });
